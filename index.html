@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр «Безопасная окружающая среда» — игра-тест</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; color: #202124;
+    font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(-45deg, #0f9b8e, #1fb6a6, #38bdf8, #a7f3d0);
+    background-size: 400% 400%;
+    animation: bgmove 18s ease infinite;
+  }
+  @keyframes bgmove { 0% { background-position: 0 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+  .fe { position: fixed; font-size: 70px; opacity: .13; pointer-events: none; user-select: none; z-index: 0; animation: floaty 9s ease-in-out infinite alternate; }
+  @keyframes floaty { from { transform: translateY(-14px) rotate(-6deg); } to { transform: translateY(16px) rotate(6deg); } }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 14px 60px; position: relative; z-index: 1; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .logo { font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .hud { display: flex; gap: 8px; align-items: center; }
+  .chip { background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 14px; font-weight: 800; color: #333; box-shadow: 0 3px 10px rgba(0,0,0,.18); border: 0; font-size: 15px; }
+  button.chip { cursor: pointer; }
+  .progress { height: 12px; background: rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; margin: 12px 0 6px; box-shadow: inset 0 1px 3px rgba(0,0,0,.2); }
+  .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ffe259, #ffa751); border-radius: 999px; transition: width .45s ease; }
+  .qcount { color: #fff; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,.35); font-size: 14px; margin-bottom: 12px; }
+  .card { background: #fff; border-radius: 24px; box-shadow: 0 14px 36px rgba(15,20,60,.28); padding: 26px 26px 22px; }
+  .screen.hidden, .hidden { display: none !important; }
+  .center { text-align: center; }
+  .big-emoji { font-size: 76px; display: inline-block; animation: bounce 1.6s ease-in-out infinite; }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  h1 { font-size: 26px; margin: 10px 0 6px; }
+  .sub { color: #5f6368; margin: 0 0 18px; }
+  .hint { color: #8a8f98; font-size: 13px; margin: 0 0 18px; }
+  .play { font-size: 20px; padding: 14px 46px; border-radius: 999px; border: 0; background: linear-gradient(90deg, #43e97b, #38f9d7); color: #083b2a; font-weight: 900; cursor: pointer; box-shadow: 0 8px 22px rgba(56,249,215,.45); transition: transform .15s ease; }
+  .play:hover { transform: scale(1.06); }
+  .qcard { animation: pop .35s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+  .qid { display: inline-block; background: #e6fbf7; color: #0f766e; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 800; margin: 0 6px 8px 0; }
+  .qtext { font-size: 20px; font-weight: 800; margin-bottom: 16px; }
+  .opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font-size: 17px; padding: 13px 16px; margin: 10px 0; border-radius: 16px; border: 3px solid #e3e9f6; background: #f7f9ff; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .2s, border-color .2s; font-family: inherit; color: #202124; }
+  .opt:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(30,60,150,.16); background: #eef3ff; }
+  .opt .lb { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #dfe8ff; color: #3556c9; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .opt.sel { border-color: #3556c9; background: #e8edff; }
+  .opt.sel .lb { background: #3556c9; color: #fff; }
+  .opt.correct { background: #e2f8e5; border-color: #2eb84c; animation: pulse .5s ease; }
+  .opt.correct .lb { background: #2eb84c; color: #fff; }
+  .opt.wrong { background: #ffe3e0; border-color: #e5484d; animation: shake .45s ease; }
+  .opt.wrong .lb { background: #e5484d; color: #fff; }
+  .opt.reveal { background: #eaffea; border-color: #2eb84c; }
+  .opt.reveal .lb { background: #2eb84c; color: #fff; }
+  .opts.locked .opt { pointer-events: none; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  @keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
+  .feedback { min-height: 30px; font-weight: 800; margin-top: 8px; font-size: 17px; }
+  .fb-ok { color: #1d9e46; }
+  .fb-bad { color: #d93025; }
+  .next, .checkbtn { display: block; margin: 12px auto 0; padding: 12px 38px; font-size: 17px; border-radius: 999px; border: 0; color: #fff; font-weight: 800; cursor: pointer; transition: transform .15s ease; font-family: inherit; }
+  .next { background: linear-gradient(90deg, #667eea, #764ba2); box-shadow: 0 6px 18px rgba(102,126,234,.45); }
+  .checkbtn { background: linear-gradient(90deg, #f7971e, #ffd200); color: #4a3000; box-shadow: 0 6px 18px rgba(255,210,0,.45); }
+  .next:hover, .checkbtn:hover { transform: scale(1.06); }
+  .txtin { width: 100%; font-size: 17px; padding: 12px 14px; border-radius: 14px; border: 3px solid #e3e9f6; background: #f7f9ff; font-family: inherit; }
+  .txtin:focus { outline: none; border-color: #3556c9; }
+  .mrow { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: #f7f9ff; border: 2px solid #e3e9f6; }
+  .mrow .mitem { flex: 1 1 auto; font-size: 15px; }
+  .mrow select { font-size: 16px; font-weight: 800; padding: 6px 10px; border-radius: 10px; border: 2px solid #c9d4ee; background: #fff; font-family: inherit; }
+  .mrow.ok { border-color: #2eb84c; background: #eaffea; }
+  .mrow.bad { border-color: #e5484d; background: #ffecec; }
+  .score-big { font-size: 46px; font-weight: 900; color: #0f766e; margin: 6px 0; }
+  .stars { font-size: 46px; letter-spacing: 6px; margin: 4px 0 8px; }
+  .stars span { color: #d4d4d4; display: inline-block; }
+  .stars span.on { color: #ffb400; animation: starpop .55s ease backwards; text-shadow: 0 3px 10px rgba(255,180,0,.5); }
+  @keyframes starpop { from { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.35); } to { transform: scale(1); } }
+  .endmsg { font-size: 18px; font-weight: 700; color: #333; margin-bottom: 10px; }
+  .stats { color: #5f6368; font-size: 15px; margin-bottom: 14px; }
+  details { text-align: left; margin: 10px 0 16px; }
+  summary { cursor: pointer; font-weight: 800; color: #0f766e; }
+  .miss { border-left: 4px solid #e5484d; padding: 8px 12px; margin: 8px 0; background: #fff6f5; border-radius: 8px; font-size: 14px; }
+  .miss b { color: #1d9e46; }
+  .pts { position: fixed; font-weight: 900; color: #ffb400; text-shadow: 0 2px 6px rgba(0,0,0,.3); animation: floatUp .9s ease forwards; z-index: 50; pointer-events: none; font-size: 24px; }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-52px); } }
+  @media (max-width: 560px) { .qtext { font-size: 18px; } .opt { font-size: 16px; } .card { padding: 20px 16px; } .mrow { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<span class="fe" style="left:4%; top:12%;">🧼</span>
+<span class="fe" style="right:6%; top:20%; animation-delay:-3s;">🧤</span>
+<span class="fe" style="left:8%; bottom:14%; animation-delay:-5s;">🦠</span>
+<span class="fe" style="right:10%; bottom:10%; animation-delay:-7s;">🗑️</span>
+<span class="fe" style="left:46%; top:4%; animation-delay:-2s;">🧴</span>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">🧼 Тренажёр «Безопасная окружающая среда»</div>
+    <div class="hud">
+      <div class="chip" id="hudScore">⭐ 0</div>
+      <div class="chip" id="hudStreak">🔥 0</div>
+      <button class="chip" id="muteBtn" title="Звук">🔊</button>
+    </div>
+  </header>
+  <div class="progress"><div class="progress-fill" id="pfill"></div></div>
+  <div class="qcount" id="qcount"></div>
+
+  <section id="screenStart" class="screen card center">
+    <div class="big-emoji">🧼</div>
+    <h1>Игра-тест: безопасная окружающая среда</h1>
+    <p class="sub">63 вопроса из 4 вариантов теста (МДК.01.01): одиночный и множественный выбор, вставка слов и соответствие. Вопросы в случайном порядке.</p>
+    <p class="hint">Клавиши 1–4 — выбор ответа, Enter — далее / проверить.</p>
+    <button class="play" id="startBtn">▶ Играть</button>
+  </section>
+
+  <section id="screenQuiz" class="screen hidden">
+    <div class="card qcard" id="qcard">
+      <span class="qid" id="qpart"></span>
+      <div class="qtext" id="qtext"></div>
+      <div class="opts" id="opts"></div>
+      <div id="extra"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="checkbtn hidden" id="checkBtn">Проверить</button>
+      <button class="next hidden" id="nextBtn">Далее →</button>
+    </div>
+  </section>
+
+  <section id="screenEnd" class="screen card center hidden">
+    <div class="big-emoji" id="endEmoji">🏆</div>
+    <h1 id="endTitle">Итог</h1>
+    <div class="score-big" id="endScore">0</div>
+    <div class="stars" id="endStars"></div>
+    <div class="endmsg" id="endMsg"></div>
+    <div class="stats" id="endStats"></div>
+    <details id="missWrap" class="hidden"><summary id="missSummary">Разобрать ошибки</summary><div id="missList"></div></details>
+    <button class="play" id="againBtn">🔄 Играть снова</button>
+  </section>
+</div>
+<script>
+const DATA = [
+{"p":1,"q":"НЕПОСТОЯННЫЕ, НЕОБЯЗАТЕЛЬНЫЕ, ПРОСВЕТНЫЕ МИКРООРГАНИЗМЫ, ПОЯВЛЯЮЩИЕСЯ ВСЛЕДСТВИЕ СВЕЖЕГО КОНТАКТА И ИМЕЮЩИЕ ОГРАНИЧЕННЫЙ СРОК ЖИЗНИ, НАЗЫВАЮТСЯ","o":["транзиторными","резистентными","резидентными","облигатными"],"c":0},
+{"p":1,"q":"МИКРООРГАНИЗМЫ, УСТОЙЧИВЫЕ К АНТИБИОТИКАМ, НАЗЫВАЮТСЯ","o":["транзиторными","резистентными","резидентными","облигатными"],"c":1},
+{"p":1,"q":"ДЕЗИНФЕКЦИЯ – ЭТО","o":["удаление с изделий медицинского назначения белковых, жировых, механических загрязнений и остаточных количеств лекарственных препаратов","уничтожение патогенных и условно-патогенных микроорганизмов, за исключением их споровых форм","полное уничтожение всех микроорганизмов, включая их споровые формы","очистка ИМН"],"c":1},
+{"p":1,"q":"ВИДЫ ДЕЗИНФЕКЦИИ:","o":["профилактическая, очаговая","химическая, физическая, комбинированная","механизированная, ручная","экстренная, плановая"],"c":0},
+{"p":1,"q":"МЕТОДЫ ДЕЗИНФЕКЦИИ:","o":["профилактический, очаговый","химический, физический, комбинированный","механизированный, ручной","экстренный, плановый"],"c":1},
+{"p":1,"q":"С ЦЕЛЬЮ ЗАЩИТЫ ОРГАНОВ ДЫХАНИЯ ПРИ ОРОШЕНИИ ПОМЕЩЕНИЯ ЛПО ДЕЗРАСТВОРОМ ИЗ ГИДРОПУЛЬТА ПРИМЕНЯЕТСЯ","o":["медицинская маска","респиратор","противогаз","скафандр"],"c":1},
+{"p":1,"q":"В ЛПО В ПРИСУТСТВИИ ПАЦИЕНТОВ МОЖНО ИСПОЛЬЗОВАТЬ ДЕЗСРЕДСТВА КЛАССА ОПАСНОСТИ","o":["1 и 2","3","4","любого"],"c":2},
+{"p":1,"q":"ДЕЗИНФИЦИРУЮЩИЕ СРЕДСТВА НЕОБХОДИМО ХРАНИТЬ","o":["в таре производителя, снабженной этикеткой","на нижней полке шкафа для медикаментов","не более 3 суток, в закрытой емкости","на манипуляционном столе процедурной медсестры"],"c":0},
+{"p":1,"q":"ПРИ СЛУЧАЙНОМ ПОПАДАНИИ БОЛЬШОГО ОБЪЕМА ДЕЗИНФЕКЦИОННОГО РАСТВОРА В ЖЕЛУДОК НЕОБХОДИМО","o":["выпить большое количество воды и вызвать рвоту","промыть желудок через зонд","выпить 2 таблетки активированного угля","выпить стакан молока"],"c":1},
+{"p":1,"q":"МЕРЫ ПЕРВОЙ ПОМОЩИ ПРИ ОТРАВЛЕНИИ ДЕЗИНФЕКЦИОННЫМ СРЕДСТВОМ УКАЗАНЫ","o":["в СанПиН","в клинических рекомендациях","в инструкции к дезинфекционному средству","в приказе Минздрава РФ"],"c":2},
+{"p":1,"q":"ВО ВРЕМЯ ГИГИЕНИЧЕСКОЙ ОБРАБОТКИ АНТИСЕПТИК НЕОБХОДИМО ВТИРАТЬ В КОЖУ РУК НЕ МЕНЕЕ","o":["30 секунд","1 минуты","2 минут","3 минут"],"c":0},
+{"p":1,"q":"МЕДСЕСТРА ПРОЦЕДУРНОГО КАБИНЕТА ПРОВОДИТ АНТИСЕПТИЧЕСКУЮ ОБРАБОТКУ РУК","o":["перед надеванием перчаток, после их снятия в этом нет необходимости","только после снятия перчаток, перед их надеванием в этом нет необходимости","перед надеванием перчаток и после их снятия","перед надеванием перчаток, а также сами перчатки неоднократно в процессе работы в них, в том числе непосредственно перед их снятием"],"c":2},
+{"p":1,"q":"КАЖДОЕ СТАНДАРТНОЕ ДВИЖЕНИЕ ПРИ ГИГИЕНИЧЕСКОЙ ОБРАБОТКЕ РУК АНТИСПЕТИКОМ ПОВТОРЯЮТСЯ НЕ МЕНЕЕ","o":["3 раз","5 раз","6 раз","7 раз"],"c":1},
+{"p":1,"q":"ВНЕПЛАНОВАЯ ГЕНЕРАЛЬНАЯ УБОРКА ПОМЕЩЕНИЙ ЛПО В СВЯЗИ С ВЫЯВЛЕНИЕМ УСЛОВНО-ПАТОГЕННОЙ ИЛИ ПАТОГЕННОЙ МИКРОФЛОРЫ В СМЫВАХ С ПОВЕРХНОСТЕЙ ПРОВОДИТСЯ ПО ТИПУ ДЕЗИНФЕКЦИИ","o":["профилактической по эпидемиологическим показаниям","профилактической по санитарно-гигиеническим показаниям","очаговой заключительной","очаговой текущей"],"c":1},
+{"p":1,"q":"ТЕКУЩАЯ ВЛАЖНАЯ УБОРКА ПОМЕЩЕНИЙ ЛПО С ПРИМЕНЕНИЕМ ДЕЗИНФИЦИРУЮЩИХ И МОЮЩИХ СРЕДСТВ ДОЛЖНА ПРОВОДИТЬСЯ ПО НЕОБХОДИМОСТИ И НЕ РЕЖЕ","o":["1 раза в сутки","2 раз в сутки","3 раз в сутки","4 раз в сутки"],"c":1},
+{"p":1,"q":"ПРОВЕТРИВАНИЕ ПОМЕЩЕНИЙ ЛПО ДОЛЖНО ПРОВОДИТЬСЯ ПО НЕОБХОДИМОСТИ И НЕ РЕЖЕ","o":["1 раза в сутки по 30 минут","2 раз в сутки по 15 минут","3 раз в сутки по 20 минут","4 раз в сутки по 15 минут"],"c":3},
+{"p":1,"q":"ГЕНЕРАЛЬНАЯ УБОРКА ПАЛАТ ХИРУРГИЧЕСКОГО ОТДЕЛЕНИЯ ПРОВОДИТСЯ","o":["ежедневно","1 раз в 7 дней","1 раз в 10-15 дней","1 раз в месяц"],"c":1},
+{"p":1,"q":"ПРИ НАЛИЧИИ НЕБОЛЬШОЙ РАНКИ БЕЗ ПРИЗНАКОВ НАГНОЕНИЯ НА РУКЕ МЕДСЕСТРЫ ПРОЦЕДУРНОГО КАБИНЕТА НЕОБХОДИМО","o":["отстранить медсестру от работы","после антисептической обработки рук наложить водонепроницаемую повязку на ранку, надеть перчатки","обработать спиртовым раствором йода ранку, наложить водонепроницаемую повязку, провести антисептическую обработку рук, надеть перчатки","провести антисептическую обработку рук, надеть перчатки"],"c":2},
+{"p":1,"q":"ОТХОДЫ КЛАССА «Г» ДОЛЖНЫ УТИЛИЗИРОВАТЬСЯ В ТАРЕ","o":["желтого цвета","белого цвета","красного цвета","герметичной"],"c":3},
+{"p":1,"q":"ОТХОДЫ КЛАССА «Б» УТИЛИЗИРУЮТСЯ В ТАРЕ, ЦВЕТ КОТОРОЙ","o":["белый","желтый","красный","любой, но не желтый и не красный"],"c":1},
+{"p":1,"q":"ИСПОЛЬЗОВАННЫЕ ШПРИЦЫ В МНОГОПРОФИЛЬНОМ СТАЦИОНАРЕ УТИЛИЗИРУЕТСЯ В ОТХОДЫ КЛАССА","o":["А","Б","В","Г"],"c":1},
+{"p":1,"q":"ИСПОЛЬЗОВАННЫЕ ШПРИЦЫ В МОНОГОПИСТАЛЕ ДЛЯ БОЛЬНЫХ SARS-CoV-2 УТИЛИЗИРУЮТСЯ В ОТХОДЫ КЛАССА","o":["А","Б","В","Г"],"c":1},
+{"p":1,"q":"ПЕРЧАТКИ ПОСЛЕ ИНВАЗИВНОЙ МАНИПУЛЯЦИИ В ТЕРАПЕВТИЧЕСКОМ ОТДЕЛЕНИИ УТИЛИЗИРУЮТСЯ В ОТХОДЫ КЛАССА","o":["А","Б","В","Г"],"c":1},
+{"p":1,"q":"ОРГАНИЧЕСКИЕ, ЖИДКИЕ ОТХОДЫ КЛАССА «Б» СОБИРАЮТСЯ","o":["в плотные непромокаемые пакеты","в одноразовые влагостойкие емкости с крышкой, обеспечивающей герметизацию и исключающей самопроизвольное вскрытие","в непрокалываемые контейнеры желтого цвета с крышкой","в многоразовые плотные контейнеры с крышкой"],"c":1},
+{"p":1,"q":"ДЛЯ ПРИГОТОВЛЕНИЯ 1 ЛИТРА 0,5% МОЮЩЕГО РАСТВОРА ДЛЯ ПСО НЕОБХОДИМО ВЗЯТЬ ДЕТЕРГЕНТА","o":["0,5 г","5 г","50 г","500 г"],"c":1},
+{"p":1,"q":"НАЛИЧИЕ СКРЫТОЙ КРОВИ НА ИНСТРУМЕНТАХ ОПРЕДЕЛЯЕТ ПРОБА","o":["судановая","фенолфталеиновая","азопирамовая","с аскорбиновой кислотой"],"c":2},
+{"p":1,"q":"НАЛИЧИЕ ОСТАТКОВ МОЮЩИХ СРЕДСТВ НА ИНСТРУМЕНТАХ ОПРЕДЕЛЯЕТ ПРОБА","o":["судановая","фенолфталеиновая","бензидиновая","с янтарной кислотой"],"c":2},
+{"p":1,"q":"НАЛИЧИЕ ОСТАТКОВ ЖИРОВЫХ ЗАГРЯЗНЕНИЙ НА ИНСТРУМЕНТАХ ОПРЕДЕЛЯЕТ ПРОБА","o":["судановая","фенолфталеиновая","азопирамовая","с аскорбиновой кислотой"],"c":0},
+{"p":1,"q":"ВРЕМЯ ОЦЕНКИ АЗОПИРАМОВОЙ ПРОБЫ СОСТАВЛЯЕТ НЕ БОЛЕЕ","o":["1-1,5 минут","5 минут","10 минут","15 минут"],"c":0},
+{"p":1,"q":"РАБОЧИЙ РАСТВОР АЗОПИРАМА ПРИГОДЕН ДЛЯ ИСПОЛЬЗОВАНИЯ В ТЕЧЕНИЕ","o":["1-1,5 минут","1-2 часов","1 месяц при условии хранения при комнатной температуре и 2 месяца в холодильнике","6 месяцев"],"c":1},
+{"p":1,"q":"ДЛИТЕЛЬНОСТЬ СОХРАНЕНИЯ СТЕРИЛЬНОСТИ МЕДИЦИНСКОГО ИНСТРУМЕНТАРИЯ В НЕВСКРЫТОЙ ДВУХСЛОЙНОЙ БЯЗЕВОЙ УПАКОВКЕ СОСТАВЛЯЕТ","o":["72 часа","48 часов","24 часа","12 часов"],"c":0},
+{"p":1,"q":"СРОК ГОДНОСТИ СТЕРИЛЬНОГО МАТЕРИАЛА В ОДНОСЛОЙНОЙ КРАФТ-УПАКОВКЕ","o":["3 суток","20 суток","1 год","5 лет"],"c":0},
+{"p":1,"q":"СТЕРИЛЬНОСТЬ ИНСТРУМЕНТОВ В ДВУХСЛОЙНОЙ ВАКУУМНОЙ УПАКОВКЕ СОХРАНЯЕТСЯ","o":["3 суток","20 суток","1 год","5 лет"],"c":3},
+{"p":1,"q":"СТЕРИЛЬНОСТЬ ИНСТРУМЕНТОВ В НЕВСКРЫТОМ БИКСЕ БЕЗ ФИЛЬТРА СОХРАНЯЕТСЯ","o":["20 суток","3 суток","1 сутки","6 часов"],"c":1},
+{"p":1,"q":"НАИБОЛЬШАЯ КОНЦЕНТРАЦИЯ ВИРУСОВ ИММУНОДЕФИЦИТА ЧЕЛОВЕКА","o":["в слюне","в крови","в моче","в поту"],"c":1},
+{"p":1,"q":"ОПАСНОСТЬ В ПЛАНЕ ЗАРАЖЕНИЯ SARS-CoV-2 ПРЕДСТАВЛЯЕТ ЧЕЛОВЕК","o":["в первые дни инкубационного периода","в последние два дня инкубационного периода и первые дни болезни","только при появлении клинических признаков заболевания"],"c":1},
+{"p":1,"q":"ГЕМОКОНТАКТНЫМ ПУТЕМ ПЕРЕДАЮТСЯ","o":["вирусные гепатиты А, Е","вирусные гепатиты В, С","острые респираторные вирусные инфекции (ОРВИ)","кишечные инфекции"],"c":1},
+{"p":2,"q":"СВОЙСТВА ГОСПИТАЛЬНОГО ШТАММА МИКРООРГАНИЗМА:","o":["полирезистентность","способность вызывать групповые заболевания","неустойчивость к дезсредствам, УФО, антибиотикам","выраженная вирулентность"],"c":[0,1,3]},
+{"p":2,"q":"ВОЗБУДИТЕЛЯМИ ИСМП МОГУТ СТАТЬ МИКРООРГАНИЗМЫ","o":["патогенные","условно-патогенные","сапрофиты","не патогенные"],"c":[0,1,2]},
+{"p":2,"q":"УСЛОВИЯМИ РЕГИСТРАЦИИ ИНФЕКЦИИ КАК ИСМП ЯВЛЯЮТСЯ","o":["начало инкубационного периода инфекции должно совпадать с моментом обращения за медицинской помощью","инфекционное заболевание должно быть выявлено в момент обращения за медицинской помощью","инфекционное заболевание отсутствовало у пациента на момент госпитализации или обращения за медицинской помощью в манифестной форме или инкубационном периоде","инфекция выявлена в первые дни после выписки независимо от вида возбудителя"],"c":[0,1]},
+{"p":2,"q":"ИСТОЧНИКОМ ИСМП МОЖЕТ СТАТЬ","o":["больной в острой фазе заболевания","носитель инфекции","больной хронической, стертой формой заболевания","привитый против данной инфекции","больной в конце инкубационного периода инфекции"],"c":[0,1,2,4]},
+{"p":2,"q":"ПРИ ПРОВЕДЕНИИ ДЕЗИНФЕКЦИИ МЕДИЦИНСКИХ ИЗДЕЛИЙ РАСТВОРАМИ ХИМИЧЕСКИХ СРЕДСТВ МЕТОДОМ ПОГРУЖЕНИЯ НЕОБХОДИМО СОБЛЮДАТЬ ТРЕБОВАНИЯ:","o":["каналы и полости должны быть полностью заполнены раствором","разъемные изделия погружают в разобранном виде","инструменты с замковыми механизмами погружают раскрытыми, сделав несколько рабочих движений в растворе","изделия помещают в раствор после полного высушивания","изделие должно быть полностью погружено в раствор","толщина слоя раствора над изделием должна быть не менее одного сантиметра","любой раствор для дезинфекции применяется только однократно"],"c":[0,1,2,4,5]},
+{"p":2,"q":"ДЕЗИНФЕКЦИЯ МЕТОДОМ ПРОТИРАНИЯ ДОПУСКАЕТСЯ ДЛЯ","o":["изделий, которые не соприкасаются непосредственно с пациентом","любых изделий медицинского назначения","изделий, конструктивные особенности которых не позволяют применять способ погружения","изделий, соприкасающихся с неповрежденными слизистыми оболочками"],"c":[0,2]},
+{"p":2,"q":"ПРИ ОБРАЩЕНИИ С МЕДИЦИНСКИМИ ОТХОДАМИ ЗАПРЕЩАЕТСЯ:","o":["снимать вручную иглу со шприца, после его использования, надевать колпачок на иглу после инъекции","собирать в пакеты для утилизации отходов класса Б и В более 10 кг","в случае применения аппаратных методов обеззараживания собирать в общую тару использованные шприцы (без иглы), перчатки, перевязочный материал","утрамбовывать и пересыпать отходы класса Б и В","работать с медотходами без перчаток или необходимых средств индивидуальной защиты, спецодежды","биологические жидкости (моча, кал, рвотные массы, мокрота) больных туберкулезом сливать в канализацию без предварительного обеззараживания, при условии оснащения системой для обеззараживания сточных вод","сливать в канализацию без предварительного обеззараживания биологические жидкости больных, инфицированных микроорганизмами 1 и 2 групп патогенности","дезинфицировать и уничтожать вакцины персоналом медицинской организации"],"c":[0,1,3,5,6]},
+{"p":2,"q":"ПРИ ОБРАЩЕНИИ С МЕДИЦИНСКИМИ ОТХОДАМИ НЕОБХОДИМО:","o":["допускать к работе только лиц, прошедших предварительный инструктаж по безопасному обращению с медицинскими отходами","исключить размещение емкости с отходами ближе 1 метра от системы отопления","ежедневно менять и стирать на дому спецодежду персонала","смешивать отходы различных классов в одной емкости для вывоза на полигон","маркировать емкости и тележки для медицинских отходов","собирать пищевые отходы совместно с другими отходами того же класса","использовать для отделения игл от шприцев иглоотсекатели, иглосъемники"],"c":[0,1,4,6]},
+{"p":2,"q":"ФИЗИЧЕСКИМ МЕТОДОМ МОЖНО СТЕРИЛИЗОВАТЬ ИМН","o":["в автоклаве","в сухожаровом шкафу","в плазменном стерилизаторе","в озоновом стерилизаторе","в инфракрасном стерилизаторе","в гласперленовом стерилизаторе"],"c":[0,1,3,4]},
+{"p":2,"q":"ПРИ СТЕРИЛИЗАЦИИ ИЗДЕЛИЙ ХИМИЧЕСКИМ МЕТОДОМ В РАСТВОРЕ НЕОБХОДИМО СОБЛЮДАТЬ ТРЕБОВАНИЯ:","o":["погружаемые изделия должны быть сухими","химический раствор должен быть подогрет до температуры выше 50ºС","для контроля концентрации действующих веществ в рабочих растворах использовать экспресс-методы (тест-полоски)","при промывании от стерилизующего раствора необходимо соблюдать правила асептики, включая применение стерильных емкостей и стерильной дистиллированной воды","для стерилизации применяют средства, обладающие спороцидным действием"],"c":[2,3,4]},
+{"p":2,"q":"ПУТИ И МЕХАНИЗМЫ ПЕРЕДАЧИ SARS-CoV-2:","o":["воздушно-капельный","воздушно-пылевой","трансмиссивный","фекально-оральный","контактный","трансплацентарный"],"c":[0,1,2,3,4]},
+{"p":2,"q":"ВИРУС SARS-CoV-2 ЧУВСТВИТЕЛЕН (погибает в течение нескольких минут)","o":["к ультрафиолетовому облучению","к высоким температурам","к низким температурам","к дезинфекционным растворам рабочих концентраций","к высушиванию"],"c":[0,1,3]},
+{"p":2,"q":"К СИТУАЦИИ В МЕДИЦИНСКОЙ ОРГАНИЗАЦИИ, КОТОРАЯ ТРЕБУЕТ ЗАПОЛНЕНИЯ АКТА О МЕДИЦИНСКОЙ АВАРИИ И РЕШЕНИЯ ВОПРОСА О НАЗНАЧЕНИИ ПРОФИЛАКТИЧЕСКОГО ЛЕЧЕНИЯ, ОТНОСИТСЯ","o":["повреждение кожных покровов инфицированным медицинским инструментарием","попадание инфицированного материала на спецодежду медработника","травмирование медработника использованной инъекционной иглой","попадание инфицированного материала на поврежденную кожу медработника","попадание инфицированного материала на шапочку или маску медработника","попадание инфицированного материала на слизистую оболочку глаза медработника","разлив крови на поверхности пола или мебели"],"c":[0,2,3,5]},
+{"p":2,"q":"С ЦЕЛЬЮ ПРОФИЛАКТИКИ ГЕМОКОНТАКТНЫХ ИНФЕКЦИЙ ОБРАБОТКА КОЖИ ПРИ ПОПАДАНИИ НА НЕЕ ЧУЖОГО БИОЛОГИЧЕСКОГО МАТЕРИАЛА ПРОИЗВОДИТСЯ","o":["проточной водой с мылом","3% раствором перекиси водорода","70° этиловым спиртом","95° этиловым спиртом"],"c":[0,2]},
+{"p":3,"q":"Резистентность – это …","a":"устойчивость"},
+{"p":3,"q":"Патогенность – это способность …","a":"вызывать заболевание"},
+{"p":3,"q":"Контаминация – это …","a":"обсеменение, загрязнение"},
+{"p":3,"q":"Деконтаминация – это …","a":"Удаление загрязнений, дезинфекция"},
+{"p":3,"q":"Эпидпроцесс ИСМП состоит из 3х звеньев - источника инфекции, механизма передачи, …","a":"восприимчивый организм"},
+{"p":3,"q":"Комплекс мероприятий, направленных на профилактику ИСМП, называется …","a":"дезинфекция (разрушение цепочки эпид процесса)"},
+{"p":3,"q":"При попадании крови пациента на кожу необходимо обработать место загрязнения …, затем …, затем …","a":"спиртом 70%, водой с мылом, спиртом 70%"},
+{"p":3,"q":"В случае пореза или укола инфицированным инструментом необходимо немедленно снять перчатки, вымыть руки …, обработать руки …, смазать ранку …, наложить …","a":"с мылом, спиртом 70%, 5% спиртовым раствором йода, стерильную водонепроницаемую повязку"},
+{"p":4,"q":"Установите соответствие: действие средства – что оно уничтожает","letters":["А","Б","В","Г","Д","Е"],"rows":[["1) Фунгицидное","Д"],["2) Спороцидное","В"],["3) Инсектицидное","Г"],["4) Вирулицидное","А"],["5) Родентицидное","Б"],["6) Бактерицидное","Е"]]},
+{"p":4,"q":"Установите соответствие: отходы – класс отходов","letters":["А","Б","В","Г","Д"],"rows":[["1) Ртутьсодержащие предметы, приборы","Г"],["2) Лекарственные, дезинфицирующие средства","Г"],["3) Пищевые отходы терапевтического стационара","А"],["4) Отходы лучевой терапии, радиоактивные вещества","Д"],["5) Послеоперационные отходы (органы, ткани)","Б"],["6) Живые вакцины, непригодные к использованию","В"],["7) Отходы, не имеющие контакта с биологическими жидкостями пациентов, инфекционными больными","А"],["8) Материалы, загрязненные кровью и/или другими биологическими жидкостями, из многопрофильного стационара","Б"],["9) Использованные средства личной гигиены и предметы ухода однократного применения больных неинфекционными заболеваниями","А"]]},
+{"p":4,"q":"Установите соответствие: помещение медицинской организации – класс чистоты","letters":["А","Б","В","Г"],"rows":[["1) Грязная зона ЦСО","Г"],["2) Чистая зона ЦСО","Б"],["3) Стерильная зона ЦСО","Б"],["4) Палата терапевтического отделения","В"],["5) Палаты интенсивной терапии","А"],["6) Комнаты персонала","Г"],["7) Операционная","А"],["8) Клизменная","Г"],["9) Регистратура","Г"]]},
+{"p":4,"q":"Установите соответствие: этапы ПСО – содержание этапа","letters":["А","Б","В","Г","Д"],"rows":[["1) Этап 1","Б"],["2) Этап 2","А"],["3) Этап 3","Д"],["4) Этап 4","Г"],["5) Этап 5","В"]]}
+];
+
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var LETTERS = ['а', 'б', 'в', 'г', 'д', 'е', 'ж', 'з'];
+  var PARTS = { 1: 'Часть 1 · один правильный ответ', 2: 'Часть 2 · несколько правильных ответов', 3: 'Часть 3 · вставьте пропущенное слово', 4: 'Часть 4 · установите соответствие' };
+  var PRAISE = ['Супер!', 'Отлично!', 'Верно!', 'Так держать!', 'Ты молодец!', 'Потрясающе!', 'Именно так!', 'Блестяще!'];
+  var OOPS = ['Почти!', 'Не угадалося…', 'Бывает!', 'Чуть-чуть не хватило!'];
+
+  var order = [], cur = 0, score = 0, streak = 0, maxStreak = 0, correctCount = 0, locked = false, misses = [];
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function norm(s) { return String(s).toLowerCase().replace(/ё/g, 'е').replace(/[.,;!?]+$/g, '').replace(/\s+/g, ' ').trim(); }
+
+  function buildRound() { order = shuffle(DATA.slice()); }
+
+  /* ---------- звук ---------- */
+  var actx = null, muted = false;
+  function ctx() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } return actx; }
+  function beep(freq, dur, type, when, gain) {
+    if (muted) return; var c = ctx(); if (!c) return;
+    var t = c.currentTime + (when || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain || 0.18, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function sndOk() { beep(660, 0.12, 'sine', 0); beep(880, 0.16, 'sine', 0.09); beep(1320, 0.18, 'sine', 0.18); }
+  function sndBad() { beep(180, 0.22, 'sawtooth', 0, 0.12); beep(120, 0.3, 'sawtooth', 0.12, 0.12); }
+  function sndWin() { [523, 659, 784, 1047].forEach(function (f, k) { beep(f, 0.22, 'triangle', k * 0.13, 0.16); }); }
+
+  /* ---------- конфетти ---------- */
+  var cv = $('confetti'), cx = cv.getContext('2d'), parts = [], raf = null;
+  function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  var COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c', '#2ec4b6'];
+  function burst(x, y, n) {
+    for (var k = 0; k < n; k++) {
+      var a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 7;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, g: 0.22, s: 5 + Math.random() * 6, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3, c: COLORS[k % COLORS.length], life: 70 + Math.random() * 40 });
+    }
+    if (!raf) loop();
+  }
+  function rain(n) {
+    for (var k = 0; k < n; k++) {
+      parts.push({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.5, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3, g: 0.05, s: 6 + Math.random() * 7, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.25, c: COLORS[k % COLORS.length], life: 240 });
+    }
+    if (!raf) loop();
+  }
+  function loop() {
+    raf = requestAnimationFrame(loop);
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(function (p) { return p.life > 0 && p.y < cv.height + 30; });
+    if (!parts.length) { cancelAnimationFrame(raf); raf = null; cx.clearRect(0, 0, cv.width, cv.height); return; }
+    parts.forEach(function (p) {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.globalAlpha = Math.min(1, p.life / 40);
+      cx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); cx.restore();
+    });
+  }
+
+  /* ---------- HUD ---------- */
+  function hud() { $('hudScore').textContent = '⭐ ' + score; $('hudStreak').textContent = '🔥 ' + streak; }
+  function floatPts(text) {
+    var r = $('hudScore').getBoundingClientRect();
+    var el = document.createElement('div');
+    el.className = 'pts'; el.textContent = text;
+    el.style.left = (r.left + r.width / 2 - 14) + 'px'; el.style.top = (r.bottom + 4) + 'px';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 950);
+  }
+  function win(ok) {
+    var fb = $('feedback');
+    if (ok) {
+      streak++; if (streak > maxStreak) maxStreak = streak;
+      var pts = 10 + (streak >= 3 ? 5 : 0);
+      correctCount++; score += pts;
+      fb.textContent = '✅ ' + PRAISE[Math.floor(Math.random() * PRAISE.length)] + '  +' + pts + (streak >= 3 ? ' (серия 🔥x' + streak + ')' : '');
+      fb.className = 'feedback fb-ok';
+      floatPts('+' + pts); sndOk();
+      var r = $('qcard').getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + 60, 60);
+    } else {
+      streak = 0;
+      fb.className = 'feedback fb-bad';
+      sndBad();
+    }
+    hud();
+  }
+
+  /* ---------- экраны ---------- */
+  function show(id) { ['screenStart', 'screenQuiz', 'screenEnd'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); }
+
+  function renderQuestion() {
+    var q = order[cur];
+    locked = false;
+    $('qpart').textContent = PARTS[q.p];
+    $('qtext').textContent = q.q;
+    var box = $('opts'); box.innerHTML = ''; box.classList.remove('locked');
+    var extra = $('extra'); extra.innerHTML = '';
+    $('feedback').textContent = ''; $('feedback').className = 'feedback';
+    $('nextBtn').classList.add('hidden');
+    $('checkBtn').classList.add('hidden');
+    $('qcount').textContent = 'Вопрос ' + (cur + 1) + ' из ' + order.length;
+    $('pfill').style.width = (cur / order.length * 100) + '%';
+
+    if (q.p === 1) {
+      q.o.forEach(function (text, k) {
+        var b = document.createElement('button');
+        b.className = 'opt'; b.type = 'button';
+        b.innerHTML = '<span class="lb">' + LETTERS[k] + '</span><span></span>';
+        b.lastChild.textContent = text;
+        b.addEventListener('click', function () { answerSingle(k); });
+        box.appendChild(b);
+      });
+    } else if (q.p === 2) {
+      q.o.forEach(function (text, k) {
+        var b = document.createElement('button');
+        b.className = 'opt'; b.type = 'button'; b.dataset.k = k;
+        b.innerHTML = '<span class="lb">' + LETTERS[k] + '</span><span></span>';
+        b.lastChild.textContent = text;
+        b.addEventListener('click', function () { if (!locked) b.classList.toggle('sel'); });
+        box.appendChild(b);
+      });
+      $('checkBtn').classList.remove('hidden');
+    } else if (q.p === 3) {
+      var inp = document.createElement('input');
+      inp.className = 'txtin'; inp.type = 'text'; inp.id = 'txtin';
+      inp.placeholder = 'Введите ответ…';
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !locked) { e.preventDefault(); answerText(); } });
+      extra.appendChild(inp);
+      $('checkBtn').classList.remove('hidden');
+    } else if (q.p === 4) {
+      q.rows.forEach(function (row, i) {
+        var d = document.createElement('div');
+        d.className = 'mrow'; d.dataset.i = i;
+        var it = document.createElement('span'); it.className = 'mitem'; it.textContent = row[0];
+        var sel = document.createElement('select');
+        var ph = document.createElement('option'); ph.value = ''; ph.textContent = '—';
+        sel.appendChild(ph);
+        q.letters.forEach(function (L) {
+          var op = document.createElement('option'); op.value = L; op.textContent = L;
+          sel.appendChild(op);
+        });
+        d.appendChild(it); d.appendChild(sel);
+        extra.appendChild(d);
+      });
+      $('checkBtn').classList.remove('hidden');
+    }
+    var card = $('qcard'); card.classList.remove('qcard'); void card.offsetWidth; card.classList.add('qcard');
+  }
+
+  function finish(ok, info) {
+    locked = true;
+    $('opts').classList.add('locked');
+    if (ok) win(true); else win(false);
+    if (!ok) misses.push({ q: order[cur].q, info: info });
+    $('checkBtn').classList.add('hidden');
+    $('nextBtn').classList.remove('hidden');
+    $('nextBtn').focus();
+  }
+
+  function answerSingle(k) {
+    if (locked) return;
+    var q = order[cur];
+    var btns = $('opts').querySelectorAll('.opt');
+    if (k === q.c) {
+      btns[k].classList.add('correct');
+      finish(true, '');
+    } else {
+      btns[k].classList.add('wrong');
+      btns[q.c].classList.add('reveal');
+      $('feedback').textContent = '❌ ' + OOPS[Math.floor(Math.random() * OOPS.length)] + ' Правильный ответ: ' + LETTERS[q.c] + ') ' + q.o[q.c];
+      finish(false, 'Правильный ответ: ' + LETTERS[q.c] + ') ' + q.o[q.c]);
+    }
+  }
+
+  function answerMulti() {
+    if (locked) return;
+    var q = order[cur];
+    var btns = $('opts').querySelectorAll('.opt');
+    var sel = [];
+    btns.forEach(function (b) { if (b.classList.contains('sel')) sel.push(+b.dataset.k); });
+    var right = q.c.slice().sort(function (a, b) { return a - b; });
+    var mine = sel.slice().sort(function (a, b) { return a - b; });
+    var ok = mine.length === right.length && mine.every(function (v, i) { return v === right[i]; });
+    btns.forEach(function (b) {
+      var k = +b.dataset.k;
+      if (right.indexOf(k) >= 0) b.classList.add('correct');
+      else if (b.classList.contains('sel')) b.classList.add('wrong');
+    });
+    var letters = right.map(function (k) { return LETTERS[k]; }).join('');
+    if (ok) finish(true, '');
+    else {
+      $('feedback').textContent = '❌ ' + OOPS[Math.floor(Math.random() * OOPS.length)] + ' Правильные ответы: ' + letters;
+      finish(false, 'Правильные ответы: ' + letters);
+    }
+  }
+
+  function answerText() {
+    if (locked) return;
+    var q = order[cur];
+    var inp = $('txtin');
+    var ok = norm(inp.value) === norm(q.a);
+    inp.disabled = true;
+    if (ok) finish(true, '');
+    else {
+      $('feedback').textContent = '❌ ' + OOPS[Math.floor(Math.random() * OOPS.length)] + ' Правильный ответ: ' + q.a;
+      finish(false, 'Правильный ответ: ' + q.a);
+    }
+  }
+
+  function answerMatch() {
+    if (locked) return;
+    var q = order[cur];
+    var rows = $('extra').querySelectorAll('.mrow');
+    var good = 0;
+    rows.forEach(function (d) {
+      var i = +d.dataset.i;
+      var sel = d.querySelector('select');
+      sel.disabled = true;
+      if (sel.value === q.rows[i][1]) { d.classList.add('ok'); good++; }
+      else { d.classList.add('bad'); }
+    });
+    var ok = good === q.rows.length;
+    var pairs = q.rows.map(function (r) { return r[0] + ' → ' + r[1]; }).join('; ');
+    if (ok) finish(true, '');
+    else {
+      $('feedback').textContent = '❌ ' + OOPS[Math.floor(Math.random() * OOPS.length)] + ' Верно ' + good + ' из ' + q.rows.length + '.';
+      finish(false, 'Правильно: ' + pairs);
+    }
+  }
+
+  function next() {
+    cur++;
+    if (cur >= order.length) { end(); return; }
+    renderQuestion();
+  }
+
+  function end() {
+    var total = order.length;
+    var pct = Math.round(correctCount / total * 100);
+    var stars = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
+    $('endEmoji').textContent = stars === 3 ? '🏆' : stars === 2 ? '🎉' : stars === 1 ? '💪' : '📚';
+    $('endTitle').textContent = stars === 3 ? 'Великолепно!' : stars === 2 ? 'Очень хорошо!' : stars === 1 ? 'Хорошее начало!' : 'Нужно повторить';
+    $('endStars').innerHTML = [0, 1, 2].map(function (k) {
+      return '<span class="' + (k < stars ? 'on' : '') + '" style="animation-delay:' + (0.15 + k * 0.2) + 's">★</span>';
+    }).join('');
+    var msg = stars === 3 ? 'Ты знаешь материал на отлично!' : stars === 2 ? 'Отличный результат, ещё чуть-чуть и три звезды!' : stars === 1 ? 'Уже неплохо! Повтори ошибки и попробуй снова.' : 'Не расстраивайся: пробелы в знаниях заполняются повторением!';
+    $('endMsg').textContent = msg;
+    $('endStats').textContent = 'Баллы: ' + score + '  •  Верных ответов: ' + correctCount + ' из ' + total + ' (' + pct + '%)  •  Лучшая серия: 🔥' + maxStreak;
+    if (misses.length) {
+      $('missWrap').classList.remove('hidden');
+      $('missSummary').textContent = 'Разобрать ошибки (' + misses.length + ')';
+      $('missList').innerHTML = misses.map(function (m) {
+        return '<div class="miss">' + m.q + '<br><b>' + m.info + '</b></div>';
+      }).join('');
+    } else { $('missWrap').classList.add('hidden'); }
+    $('pfill').style.width = '100%';
+    $('qcount').textContent = 'Тест завершён';
+    show('screenEnd');
+    var target = score, shown = 0, step = Math.max(1, Math.ceil(target / 40));
+    var iv = setInterval(function () {
+      shown = Math.min(target, shown + step);
+      $('endScore').textContent = shown;
+      if (shown >= target) clearInterval(iv);
+    }, 30);
+    if (stars >= 2) { rain(160); sndWin(); } else if (stars === 1) { sndOk(); }
+  }
+
+  function start() {
+    buildRound();
+    cur = 0; score = 0; streak = 0; maxStreak = 0; correctCount = 0; misses = [];
+    hud();
+    show('screenQuiz');
+    renderQuestion();
+  }
+
+  $('startBtn').addEventListener('click', start);
+  $('againBtn').addEventListener('click', start);
+  $('nextBtn').addEventListener('click', next);
+  $('checkBtn').addEventListener('click', function () {
+    var p = order[cur].p;
+    if (p === 2) answerMulti(); else if (p === 3) answerText(); else if (p === 4) answerMatch();
+  });
+  $('muteBtn').addEventListener('click', function () { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; });
+  document.addEventListener('keydown', function (e) {
+    if (!$('screenQuiz').classList.contains('hidden')) {
+      var q = order[cur];
+      if (!locked && q.p === 1 && e.key >= '1' && e.key <= '4') { answerSingle(+e.key - 1); }
+      else if (!locked && q.p === 2 && e.key >= '1' && e.key <= '9') {
+        var b = $('opts').querySelectorAll('.opt')[+e.key - 1];
+        if (b) b.classList.toggle('sel');
+      } else if (locked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+      else if (!locked && e.key === 'Enter' && (q.p === 3 || q.p === 4)) { e.preventDefault(); $('checkBtn').click(); }
+    } else if (!$('screenStart').classList.contains('hidden') && e.key === 'Enter') { start(); }
+    else if (!$('screenEnd').classList.contains('hidden') && e.key === 'Enter') { start(); }
+  });
+
+  window.__t = { answerSingle: answerSingle, answerMulti: answerMulti, answerText: answerText, answerMatch: answerMatch, next: next, end: end, start: start, state: function () { return { cur: cur, score: score, total: order.length }; }, current: function () { return order[cur]; } };
+})();
+</script>
+</body>
+</html>
