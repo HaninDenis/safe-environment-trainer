@@ -215,7 +215,17 @@ const DATA = [
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function norm(s) { return String(s).toLowerCase().replace(/ё/g, 'е').replace(/[.,;!?]+$/g, '').replace(/\s+/g, ' ').trim(); }
 
-  function buildRound() { order = shuffle(DATA.slice()); }
+  function buildRound() {
+    order = shuffle(DATA.slice()).map(function (q) {
+      if (q.p === 1 || q.p === 2) {
+        var idx = shuffle(q.o.map(function (_, k) { return k; }));
+        var no = idx.map(function (k) { return q.o[k]; });
+        var nc = Array.isArray(q.c) ? q.c.map(function (k) { return idx.indexOf(k); }).sort(function (a, b) { return a - b; }) : idx.indexOf(q.c);
+        return { p: q.p, q: q.q, o: no, c: nc };
+      }
+      return q;
+    });
+  }
 
   /* ---------- звук ---------- */
   var actx = null, muted = false;
